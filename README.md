@@ -49,6 +49,9 @@ on the 2019-2022 floods. See [Limitations](#limitations).
 > - **The main limit:** open water only. Flooding under vegetation isn't detected, so areas sit far
 >   below humanitarian estimates of flooded land, and the rain-fed 2019 floods hardly register.
 
+**[Interactive dashboard](https://jackphilpott.github.io/south-sudan-flood-drought-monitor/dashboard.html)**: the county map for any month, the national chart
+and the two frequency maps (see [below](#interactive-dashboard)).
+
 ## Figures and results
 
 ![Map of months with open water in South Sudan, 2019-2025](outputs/figures/flood_frequency.png)
@@ -121,6 +124,22 @@ river floods of 2020-2022 left large, lasting sheets of open water. The checks:
   IOM recorded flood displacement in September-October 2019 (4.7 expected by chance). The national
   total rose from 2020 with the Unity, Upper Nile and Bahr el Ghazal river floods.
 
+### Interactive dashboard
+
+The [dashboard](https://jackphilpott.github.io/south-sudan-flood-drought-monitor/dashboard.html) maps any indicator or flag for any month from
+January 2019 to December 2025: rainfall % of normal, NDVI anomaly, open water and new water as % of
+each county, and the three flags. Hover over a county for its values that month, click it to keep it
+selected, and use the slider or click the national chart below the map to change the month. The two
+frequency maps can be laid over the counties. The view is kept in the address, so a link such as
+[`#month=2022-03&indicator=ndvi_anomaly`](https://jackphilpott.github.io/south-sudan-flood-drought-monitor/dashboard.html#month=2022-03&indicator=ndvi_anomaly)
+opens that month and indicator.
+
+It is one 1.6 MB file, [`docs/dashboard.html`](docs/dashboard.html), built by `monitor.py dashboard`
+from the committed outputs: Leaflet, the data and the two frequency maps are inlined, so it makes no
+network requests and also works offline as a downloaded file or in an iframe.
+
+[![Screenshot of the dashboard: new water in September 2022, with Rubkona selected](docs/dashboard.png)](https://jackphilpott.github.io/south-sudan-flood-drought-monitor/dashboard.html)
+
 ## How it works
 
 For every county and every month from January 2019 to December 2025:
@@ -155,6 +174,7 @@ EECU-hours, against about 3.5 for downloading the layers and processing them wit
 | Normals, anomalies, shares and flags: `county_monthly.csv`, `national_monthly.csv` | `build` | no |
 | The flood flag rules against OCHA: `flood_flag_check.csv` | `flag-check` | no |
 | The five figures | `plots` | no |
+| The interactive dashboard, `docs/dashboard.html` (downloads Leaflet once into `cache/`) | `dashboard` | no |
 
 The tests that chose the method can be rerun too: `cost-test`, `benchmark` (the six-county design
 test), `radar-fix-test` (every candidate radar fix), `reproduce-check` (local route against Earth
@@ -414,6 +434,7 @@ All files are in [`outputs/`](outputs/) except the local cache.
 | `radar_fix_test/` | the radar-fix, veto, optical and reproduction tests |
 | `benchmark_jrc.csv`, `benchmark_jrc_summary.csv` | the six-county design test |
 | `figures/*.png` | the five figures |
+| `docs/dashboard.html` | the interactive dashboard (outside `outputs/`, so GitHub Pages can serve it) |
 
 Columns of `county_monthly.csv`: `county_code`, `county_name`, `state_code`, `state_name`,
 `month`, `area_km2`; `rain_mm`, `rain_normal_mm`, `rain_pct_normal`; `ndvi`, `ndvi_expected`,
@@ -496,8 +517,10 @@ and invented values:
   radar fixes and the rebuild with persistent and new water on a synthetic cache.
 - **Statistics:** the JRC scores, the normals and the detrended NDVI anomaly, the flood flag rules
   and their check against OCHA, and reading the OCHA files.
-- **Outputs:** the national summary, the GeoTIFFs, the five figures, and the `build` and `plots`
-  commands end to end.
+- **Outputs:** the national summary, the GeoTIFFs, the five figures, the `build` and `plots`
+  commands end to end, and the dashboard: its colour classes, county and national series,
+  geometry, overlays, and a page built from the committed outputs that must stay under 15 MB and
+  make no network requests.
 
 One test checks that the offline modules never import Earth Engine.
 
@@ -521,6 +544,9 @@ tests inside it. CI makes no Earth Engine calls and holds no credentials.
 | [OCHA COD-AB South Sudan](https://data.humdata.org/dataset/cod-ab-ssd) (South Sudan IMWG, NBS, IOM and OCHA, via HDX) | county boundaries | [CC BY-IGO](https://creativecommons.org/licenses/by/3.0/igo/legalcode). A simplified copy is committed in [`data/`](data/README.md) |
 | [South Sudan: Flood Data](https://data.humdata.org/dataset/south-sudan-flood-data) (OCHA South Sudan, via HDX): reported flood-affected people by county, 2021, 2022, 2024, 2025 | checking the flood flag | CC0 (public domain) |
 | [South Sudan: Flood Locations](https://data.humdata.org/dataset/south-sudan-flood-locations) (IOM DTM flood displacement locations, end of October 2019, posted by OCHA South Sudan on HDX) | checking the flood flag (2019) | CC BY 4.0. Source: IOM Displacement Tracking Matrix |
+
+The dashboard inlines [Leaflet](https://leafletjs.com) 1.9.4, under its
+[BSD 2-Clause licence](https://github.com/Leaflet/Leaflet/blob/main/LICENSE) (included in the page).
 
 The satellite data are read through the Earth Engine API; `scripts/monitor.py boundaries` and
 `ocha` download the boundaries and the OCHA and IOM files from HDX. `data/ocha_flood_counties.csv`

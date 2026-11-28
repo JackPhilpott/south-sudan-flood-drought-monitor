@@ -9,7 +9,8 @@
     download    copy finished exports to outputs/raw/ and outputs/flood_frequency_*.tif
     benchmark   compare the flood layers with JRC's Landsat monthly water on sample county-months
     build       outputs/county_monthly.csv and national_monthly.csv from outputs/raw/
-    plots       the four figures in outputs/figures/
+    plots       the figures in outputs/figures/
+    dashboard   the interactive dashboard, docs/dashboard.html (downloads Leaflet once into cache/)
     download-layers  copy the stored flood layers and the extra layers to the local cache (--years)
     radar-fix-test   score every candidate radar fix against JRC water, locally (step 1)
     reproduce-check  check that the local route reproduces Earth Engine for one month (--month)
@@ -163,6 +164,42 @@ def cmd_build(cfg: Config) -> None:
     county_monthly.to_csv(cfg.outputs / "county_monthly.csv", index=False)
     national.to_csv(cfg.outputs / "national_monthly.csv", index=False)
     print(f"county_monthly.csv: {len(county_monthly)} rows; national_monthly.csv: {len(national)} rows")
+
+
+DASHBOARD = Path(__file__).resolve().parents[1] / "docs" / "dashboard.html"
+DOCS_INDEX = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>South Sudan flood and drought monitor</title>
+<link rel="icon" href="data:,">
+<meta http-equiv="refresh" content="0; url=dashboard.html">
+<style>
+body { margin: 0; padding: 16px; background: #fcfcfb; color: #0b0b0b; font: 15px/1.5 system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<p>The interactive dashboard is at <a href="dashboard.html">dashboard.html</a>.</p>
+</body>
+</html>
+"""
+
+
+def cmd_dashboard(cfg: Config, out: Path = DASHBOARD) -> None:
+    from ssd_monitor import dashboard
+
+    counties = boundaries.load_counties(cfg.boundaries)
+    county_monthly = pd.read_csv(cfg.outputs / "county_monthly.csv", dtype={"county_code": str, "month": str})
+    national = pd.read_csv(cfg.outputs / "national_monthly.csv", dtype={"month": str})
+    period = f"{cfg.start_year}_{cfg.end_year}"
+    open_water = rasters.read_frequency(cfg.outputs / f"flood_frequency_{period}.tif")
+    new_water = rasters.read_frequency(cfg.outputs / f"new_water_frequency_{period}.tif")
+    leaflet = dashboard.leaflet_files(cfg.cache / "leaflet")
+    path = dashboard.build(counties, county_monthly, national, open_water, new_water, leaflet, out)
+    (out.parent / "index.html").write_text(DOCS_INDEX, encoding="utf-8")
+    (out.parent / ".nojekyll").write_text("", encoding="utf-8")
+    print(f"{path}: {path.stat().st_size / 1e6:.2f} MB")
 
 
 def cmd_plots(cfg: Config) -> None:
@@ -522,6 +559,7 @@ COMMANDS = {
     "benchmark": cmd_benchmark,
     "build": cmd_build,
     "plots": cmd_plots,
+    "dashboard": cmd_dashboard,
 }
 
 

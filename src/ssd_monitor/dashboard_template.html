@@ -1,0 +1,368 @@
+<!doctype html>
+<!--
+South Sudan flood and drought monitor: interactive dashboard, built by
+`python scripts/monitor.py dashboard` from https://github.com/JackPhilpott/south-sudan-flood-drought-monitor
+(code MIT; data ODbL 1.0, see the README's "Data and licences").
+
+It includes Leaflet 1.9.4 (https://leafletjs.com), under this licence:
+<!--LEAFLET_LICENSE-->
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>South Sudan flood and drought monitor</title>
+<link rel="icon" href="data:,">
+<style>
+/*LEAFLET_CSS*/
+</style>
+<style>
+:root {
+  --ink: #0b0b0b; --secondary: #52514e; --muted: #898781; --surface: #fcfcfb; --land: #f0efec;
+  --grid: #e1e0d9; --baseline: #c3c2b7; --series: #2a78d6; --light-series: #86b6ef; --highlight: #d62a7e;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--surface); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.page { max-width: 1240px; margin: 0 auto; padding: 14px 16px 20px; }
+h1 { font-size: 20px; margin: 0 0 2px; }
+.subtitle { color: var(--secondary); margin: 0 0 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin-bottom: 10px; }
+.control { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.month-control { flex: 1 1 440px; }
+.control label, .control .name { color: var(--secondary); font-size: 13px; }
+#month-label { font-weight: 600; min-width: 9.5em; display: inline-block; }
+#slider { flex: 1 1 160px; min-width: 120px; max-width: 360px; accent-color: var(--series); }
+button.step { border: 1px solid var(--baseline); background: #fff; border-radius: 4px; width: 28px; height: 26px; cursor: pointer; color: var(--ink); }
+select { font: inherit; padding: 3px 6px; border: 1px solid var(--baseline); border-radius: 4px; background: #fff; color: var(--ink); max-width: 100%; }
+.toggles label { margin-right: 10px; color: var(--ink); font-size: 13px; }
+.layout { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(250px, 1fr); gap: 12px; }
+#map { height: min(62vh, 560px); min-height: 360px; background: var(--surface); border: 1px solid var(--grid); border-radius: 6px; }
+.panel { border: 1px solid var(--grid); border-radius: 6px; padding: 10px 12px; background: #fff; }
+.legend-title { font-weight: 600; margin-bottom: 4px; }
+.legend-row { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--secondary); line-height: 1.6; }
+.swatch { width: 16px; height: 12px; border-radius: 2px; flex: none; border: 1px solid rgba(0,0,0,0.08); }
+.swatch.nodata { background: repeating-linear-gradient(45deg, #ffffff 0 2px, #b7b6ad 2px 3px) !important; }
+#info h2 { font-size: 15px; margin: 12px 0 0; }
+#info .where { color: var(--muted); margin-bottom: 6px; font-size: 13px; }
+#info table { border-collapse: collapse; width: 100%; font-size: 13px; }
+#info td { padding: 2px 0; vertical-align: top; }
+#info td.v { text-align: right; font-variant-numeric: tabular-nums; }
+.flag { display: inline-block; padding: 0 6px; border-radius: 9px; font-size: 12px; margin: 2px 4px 0 0; }
+.flag.on { background: var(--highlight); color: #fff; }
+.flag.off { background: var(--land); color: var(--secondary); }
+.flag.na { background: #fff; color: var(--muted); border: 1px dashed var(--baseline); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+#chart-wrap { margin-top: 12px; }
+#chart { width: 100%; height: auto; display: block; cursor: pointer; }
+#chart text { font: 11px system-ui, sans-serif; fill: var(--muted); }
+#chart .axis-title { fill: var(--secondary); font-size: 11.5px; }
+#readout { color: var(--secondary); font-size: 13px; min-height: 1.4em; }
+.notes { margin-top: 12px; color: var(--secondary); font-size: 13px; }
+.notes p { margin: 6px 0; }
+.notes strong { color: var(--ink); }
+.small { color: var(--muted); font-size: 12px; }
+a { color: #1f5fae; }
+.leaflet-container { font: inherit; font-size: 12px; background: var(--surface); }
+.leaflet-tooltip { font-size: 12px; }
+@media (max-width: 820px) { .layout { grid-template-columns: 1fr; } #map { height: min(58vh, 105vw); min-height: 300px; } }
+@media (max-width: 520px) { h1 { font-size: 18px; } .controls { gap: 8px; } .control { width: 100%; } #month-label { min-width: 0; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>South Sudan flood and drought monitor, 2019-2025</h1>
+  <p class="subtitle">Monthly rainfall, vegetation and open-water indicators for the 79 counties, from open satellite data.
+    An open-data rebuild of the monitoring I ran at REACH from late 2019 to 2022; the results describe this
+    rebuild, not the original system.</p>
+
+  <div class="controls">
+    <div class="control month-control">
+      <span class="name">Month</span>
+      <button class="step" id="prev" aria-label="Previous month">&lsaquo;</button>
+      <input type="range" id="slider" min="0" max="0" value="0" aria-label="Month">
+      <button class="step" id="next" aria-label="Next month">&rsaquo;</button>
+      <span id="month-label"></span>
+    </div>
+    <div class="control">
+      <label for="indicator">Show</label>
+      <select id="indicator"></select>
+    </div>
+    <div class="control toggles">
+      <span class="name">Frequency, 2019-2025:</span>
+      <label><input type="checkbox" id="ov-open"> months with open water</label>
+      <label><input type="checkbox" id="ov-new"> months with new water</label>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div id="map" role="img" aria-label="Map of South Sudan's counties"></div>
+    <div class="panel">
+      <div id="legend"></div>
+      <div id="info"></div>
+    </div>
+  </div>
+
+  <div id="chart-wrap" class="panel">
+    <div class="legend-title">Across South Sudan, by month</div>
+    <svg id="chart" viewBox="0 0 1000 300" aria-label="National monthly chart: rainfall and open water by month"></svg>
+    <div id="readout"></div>
+  </div>
+
+  <div class="notes">
+    <p><strong>Open water only.</strong> Water under grass, papyrus or trees, which made up much of the 2019-2022
+      floods, isn't detected, so areas sit far below humanitarian estimates of flooded land, and the rain-fed
+      2019 floods hardly register. <a id="l-limits" target="_blank" rel="noopener">Limitations</a></p>
+    <p><strong>The flood flag</strong> fires when a county's new water is above its own 80th percentile for that
+      calendar month (2019-2025) and at least 10 km². Against OCHA's flood-affected counties its skill is better
+      than chance but modest: 93 of 168 county-years, against 70.4 expected by chance.
+      <a id="l-flags" target="_blank" rel="noopener">Alert flags</a></p>
+    <p><strong>Agreement with JRC's Landsat water</strong> (every county and month, 2019-2021): recall 0.565,
+      precision 0.363. That is agreement with another map, not accuracy. <a id="l-jrc" target="_blank" rel="noopener">Agreement with JRC</a>
+      · New water: open water that wasn't there in March and April of the dry season before; persistent water
+      steps up each May when that baseline moves on, and January-April 2019 use 2019's own March and April.
+      · NDVI: January is the dormant season, dry-season anomalies also reflect burning, and NDVI falls where
+      land is under water, so very low values in flooded counties are floods, not drought.
+      <a id="l-veg" target="_blank" rel="noopener">Vegetation</a></p>
+    <p class="small">Data: CHIRPS (UCSB CHC); MODIS MOD13Q1 and MCD64A1 (NASA LP DAAC); modified Copernicus
+      Sentinel-1 and Sentinel-2 data 2019-2025 with Cloud Score+ (Google); JRC Global Surface Water (EC JRC/Google);
+      MERIT Hydro (Yamazaki et al. 2019, ODbL); ESA WorldCover; HydroSHEDS. The dashboard's data are released under
+      ODbL 1.0. Boundaries: OCHA COD-AB (CC BY-IGO), simplified. The boundaries and names shown and the designations
+      used do not imply official endorsement or acceptance by the United Nations. Final status of the Abyei area is
+      not yet determined. <a id="l-data" target="_blank" rel="noopener">Data and licences</a> ·
+      <a id="l-repo" target="_blank" rel="noopener">Code and method</a></p>
+  </div>
+</div>
+
+<script>
+/*LEAFLET_JS*/
+</script>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var months = D.months, n = months.length;
+  var NO_DATA = "url(#nodata)", INK = "#0b0b0b";
+  var MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August",
+                     "September", "October", "November", "December"];
+  var byColumn = {};
+  D.indicators.forEach(function (ind) { byColumn[ind.column] = ind; });
+
+  function monthLabel(i) { var m = months[i]; return MONTH_NAMES[+m.slice(5, 7) - 1] + " " + m.slice(0, 4); }
+  function fmt(v, unit) { return v === null || v === undefined ? "no data" : v.toLocaleString("en-GB") + (unit || ""); }
+
+  // --- State, kept in the address fragment so a view can be linked (#month=2022-09&indicator=new_pct) ---
+  var state = { m: months.indexOf("2022-09"), ind: "new_pct", overlay: "", county: null };
+  if (state.m < 0) state.m = n - 1;
+  (function readHash() {
+    var params = new URLSearchParams(location.hash.slice(1));
+    var m = months.indexOf(params.get("month")); if (m >= 0) state.m = m;
+    if (byColumn[params.get("indicator")]) state.ind = params.get("indicator");
+    if (["open", "new"].indexOf(params.get("overlay")) >= 0) state.overlay = params.get("overlay");
+    var c = params.get("county");
+    D.counties.features.forEach(function (f) { if (f.properties.code === c) state.county = f.properties.i; });
+  })();
+  function writeHash() {
+    var params = new URLSearchParams({ month: months[state.m], indicator: state.ind });
+    if (state.overlay) params.set("overlay", state.overlay);
+    if (state.county !== null) params.set("county", D.counties.features[state.county].properties.code);
+    try { history.replaceState(null, "", "#" + params.toString()); } catch (e) { /* sandboxed frame */ }
+  }
+
+  // --- Links to the README ---
+  var anchors = { "l-limits": "#limitations", "l-flags": "#alert-flags", "l-jrc": "#agreement-with-jrc-monthly-water",
+                  "l-veg": "#vegetation", "l-data": "#data-and-licences", "l-repo": "" };
+  Object.keys(anchors).forEach(function (id) { document.getElementById(id).href = D.repo + anchors[id]; });
+
+  // --- Map ---
+  var map = L.map("map", { crs: L.CRS.EPSG4326, zoomSnap: 0.25, zoomDelta: 0.5, attributionControl: true,
+                          scrollWheelZoom: false });
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+  map.createPane("frequency"); map.getPane("frequency").style.zIndex = 420; map.getPane("frequency").style.pointerEvents = "none";
+  map.createPane("states"); map.getPane("states").style.zIndex = 430; map.getPane("states").style.pointerEvents = "none";
+  map.on("click", function () { if (hovered === null) { state.county = null; refresh(); } });
+
+  function style(feature) {
+    var i = feature.properties.i, cls = D.county.classes[state.ind][i][state.m];
+    var colour = cls === null ? NO_DATA : byColumn[state.ind].colours[cls];
+    var selected = state.county === i;
+    return { fillColor: colour, fillOpacity: state.overlay ? 0.18 : 0.92, color: selected ? INK : "#ffffff",
+             weight: selected ? 2.4 : 0.6, opacity: 1 };
+  }
+
+  var hovered = null;
+  var renderer = L.svg();
+  var counties = L.geoJSON(D.counties, {
+    renderer: renderer,
+    style: style,
+    onEachFeature: function (feature, layer) {
+      layer.bindTooltip(function () { return tooltipHtml(feature.properties.i); }, { sticky: true, direction: "auto", opacity: 0.95 });
+      layer.on("mouseover", function () { hovered = feature.properties.i; showInfo(hovered); });
+      layer.on("mouseout", function () { hovered = null; showInfo(state.county); });
+      layer.on("click", function (e) { L.DomEvent.stopPropagation(e); state.county = state.county === feature.properties.i ? null : feature.properties.i; refresh(); });
+    }
+  }).addTo(map);
+  L.geoJSON(D.states, { pane: "states", interactive: false, style: { color: "#52514e", weight: 1.1, fill: false, opacity: 0.8 } }).addTo(map);
+  var overlays = {
+    open: L.imageOverlay(D.frequency.open.png, D.frequency.open.bounds, { pane: "frequency", interactive: false }),
+    "new": L.imageOverlay(D.frequency["new"].png, D.frequency["new"].bounds, { pane: "frequency", interactive: false })
+  };
+  map.fitBounds(counties.getBounds(), { padding: [6, 6] });
+  (function hatch() {
+    var svgRoot = renderer._container, ns = "http://www.w3.org/2000/svg";
+    var defs = document.createElementNS(ns, "defs"), pattern = document.createElementNS(ns, "pattern");
+    pattern.setAttribute("id", "nodata"); pattern.setAttribute("patternUnits", "userSpaceOnUse");
+    pattern.setAttribute("width", "6"); pattern.setAttribute("height", "6"); pattern.setAttribute("patternTransform", "rotate(45)");
+    var bg = document.createElementNS(ns, "rect"); bg.setAttribute("width", "6"); bg.setAttribute("height", "6"); bg.setAttribute("fill", "#ffffff");
+    var line = document.createElementNS(ns, "rect"); line.setAttribute("width", "1.6"); line.setAttribute("height", "6"); line.setAttribute("fill", "#b7b6ad");
+    pattern.appendChild(bg); pattern.appendChild(line); defs.appendChild(pattern); svgRoot.insertBefore(defs, svgRoot.firstChild);
+  })();
+  map.attributionControl.addAttribution("Contains modified Copernicus Sentinel data 2019-2025 · Boundaries: OCHA COD-AB");
+
+  // --- Hover and selection details ---
+  function flagBadge(label, v) {
+    var cls = v === 1 ? "on" : v === 0 ? "off" : "na";
+    return '<span class="flag ' + cls + '">' + label + (v === null ? ": no data" : "") + "</span>";
+  }
+  function values(i) {
+    var V = D.county.values, m = state.m;
+    function g(c) { return V[c][i][m]; }
+    return { rain_mm: g("rain_mm"), rain_pct: g("rain_pct_normal"), ndvi: g("ndvi"), anom: g("ndvi_anomaly"),
+             open_km2: g("flooded_km2"), open_pct: g("flooded_pct"), pers: g("persistent_km2"),
+             new_km2: g("new_km2"), new_pct: g("new_pct"), obs: g("flood_observed_pct"),
+             f_rain: g("flag_rain_low"), f_ndvi: g("flag_ndvi_low"), f_flood: g("flag_flood") };
+  }
+  function tooltipHtml(i) {
+    var p = D.counties.features[i].properties, v = values(i);
+    return "<strong>" + p.name + "</strong> (" + p.state + "), " + monthLabel(state.m) +
+      "<br>Rainfall " + fmt(v.rain_pct, "% of normal") + " · NDVI anomaly " + fmt(v.anom) +
+      "<br>Open water " + fmt(v.open_pct, "%") + " · new water " + fmt(v.new_pct, "%") +
+      "<br>" + flagBadge("rain", v.f_rain) + flagBadge("NDVI", v.f_ndvi) + flagBadge("flood", v.f_flood);
+  }
+  function row(label, value) { return "<tr><td>" + label + '</td><td class="v">' + value + "</td></tr>"; }
+  function showInfo(i) {
+    var box = document.getElementById("info");
+    if (i === null) {
+      box.innerHTML = '<p class="hint">Hover over a county for its values in ' + monthLabel(state.m) +
+        "; click to keep it selected. Use the slider, or click the chart below, to change the month.</p>";
+      return;
+    }
+    var p = D.counties.features[i].properties, v = values(i);
+    box.innerHTML = "<h2>" + p.name + '</h2><div class="where">' + p.state + " · " + monthLabel(state.m) + "</div><table>" +
+      row("Rainfall", fmt(v.rain_mm, " mm") + (v.rain_pct === null ? "" : " (" + v.rain_pct + "% of normal)")) +
+      row("NDVI", fmt(v.ndvi) + (v.anom === null ? "" : " (anomaly " + v.anom + ")")) +
+      row("Open water", fmt(v.open_km2, " km²") + (v.open_pct === null ? "" : " (" + v.open_pct + "%)")) +
+      row("&nbsp;&nbsp;persistent", fmt(v.pers, " km²")) +
+      row("&nbsp;&nbsp;new", fmt(v.new_km2, " km²") + (v.new_pct === null ? "" : " (" + v.new_pct + "%)")) +
+      row("Observed by satellite", fmt(v.obs, "%")) + "</table><div>" +
+      flagBadge("low rainfall", v.f_rain) + flagBadge("low NDVI", v.f_ndvi) + flagBadge("flood", v.f_flood) + "</div>";
+  }
+
+  // --- Legend ---
+  function showLegend() {
+    var ind = byColumn[state.ind], html = '<div class="legend-title">' + ind.label + "</div>";
+    ind.labels.forEach(function (label, k) {
+      html += '<div class="legend-row"><span class="swatch" style="background:' + ind.colours[k] + '"></span>' + label + "</div>";
+    });
+    html += '<div class="legend-row"><span class="swatch nodata"></span>no data</div>';
+    if (ind.note) html += '<p class="hint">' + ind.note + "</p>";
+    if (state.overlay) {
+      html += '<div class="legend-title" style="margin-top:10px">Months with ' + (state.overlay === "open" ? "open" : "new") +
+        " water, 2019-2025</div>";
+      D.frequency.bins.forEach(function (label, k) {
+        html += '<div class="legend-row"><span class="swatch" style="background:' + D.frequency.colours[k] + '"></span>' + label + "</div>";
+      });
+      html += '<div class="legend-row"><span class="swatch" style="background:' + D.frequency.excluded +
+        '"></span>permanent water or steep slope</div><p class="hint">With a frequency map on, county colours are faded.</p>';
+    }
+    document.getElementById("legend").innerHTML = html;
+  }
+
+  // --- National chart ---
+  var svg = document.getElementById("chart"), NS = "http://www.w3.org/2000/svg";
+  var W = 1000, H = 300, L0 = 52, R0 = 12, topY = [26, 116], botY = [152, 272];
+  function el(name, attrs, parent) { var e = document.createElementNS(NS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
+  function x(i) { return L0 + (i + 0.5) * (W - L0 - R0) / n; }
+  var nat = D.national, rainMax = 250;
+  var waterMax = 0;
+  for (var i = 0; i < n; i++) waterMax = Math.max(waterMax, (nat.persistent_km2[i] || 0) + (nat.new_km2[i] || 0));
+  waterMax = Math.ceil(waterMax / 1000) * 1000;
+  function yRain(v) { return topY[1] - (Math.min(v, rainMax) / rainMax) * (topY[1] - topY[0]); }
+  function yWater(v) { return botY[1] - (v / waterMax) * (botY[1] - botY[0]); }
+  function drawChart() {
+    [0, 100, 200].forEach(function (t) {
+      el("line", { x1: L0, x2: W - R0, y1: yRain(t), y2: yRain(t), stroke: t === 100 ? "#c3c2b7" : "#e1e0d9", "stroke-width": 1 });
+      el("text", { x: L0 - 6, y: yRain(t) + 4, "text-anchor": "end" }).textContent = t + "%";
+    });
+    el("line", { x1: L0, x2: W - R0, y1: yRain(75), y2: yRain(75), stroke: "#52514e", "stroke-dasharray": "4 3", "stroke-width": 1 });
+    var bw = (W - L0 - R0) / n * 0.72;
+    for (var i = 0; i < n; i++) {
+      var v = nat.rain_pct_normal[i]; if (v === null) continue;
+      el("rect", { x: x(i) - bw / 2, y: yRain(v), width: bw, height: topY[1] - yRain(v), fill: "#2a78d6" });
+    }
+    el("text", { x: L0, y: 12, "class": "axis-title" }).textContent = "Rainfall, % of normal (dashed: county alert, 75%)";
+    for (var t = 0; t <= waterMax; t += waterMax / 4) {
+      el("line", { x1: L0, x2: W - R0, y1: yWater(t), y2: yWater(t), stroke: "#e1e0d9", "stroke-width": 1 });
+      el("text", { x: L0 - 6, y: yWater(t) + 4, "text-anchor": "end" }).textContent = t.toLocaleString("en-GB");
+    }
+    var persistent = "", total = "", base = "";
+    for (var j = 0; j < n; j++) {
+      var p = nat.persistent_km2[j] || 0, nw = nat.new_km2[j] || 0;
+      persistent += (j ? "L" : "M") + x(j) + "," + yWater(p);
+      total += (j ? "L" : "M") + x(j) + "," + yWater(p + nw);
+    }
+    for (var k = n - 1; k >= 0; k--) base += "L" + x(k) + "," + yWater(nat.persistent_km2[k] || 0);
+    el("path", { d: total + base + "Z", fill: "#2a78d6" });
+    el("path", { d: persistent + "L" + x(n - 1) + "," + yWater(0) + "L" + x(0) + "," + yWater(0) + "Z", fill: "#86b6ef" });
+    el("text", { x: L0, y: botY[0] - 14, "class": "axis-title" }).textContent = "Open water, km²: persistent (light) and new (dark)";
+    for (var yr = 0; yr < n; yr += 12) el("text", { x: x(yr) - 2, y: H - 6 }).textContent = months[yr].slice(0, 4);
+    cursor = el("rect", { x: 0, y: topY[0] - 4, width: 2, height: botY[1] - topY[0] + 4, fill: "#d62a7e" });
+  }
+  var cursor;
+  function monthAt(evt) {
+    var r = svg.getBoundingClientRect(), px = (evt.clientX - r.left) / r.width * W;
+    return Math.max(0, Math.min(n - 1, Math.floor((px - L0) / ((W - L0 - R0) / n))));
+  }
+  function readout(i) {
+    document.getElementById("readout").textContent = monthLabel(i) + ": rainfall " + fmt(nat.rain_pct_normal[i], "% of normal") +
+      " · open water " + fmt(nat.flooded_km2[i], " km²") + " (persistent " + fmt(nat.persistent_km2[i], " km²") +
+      ", new " + fmt(nat.new_km2[i], " km²") + ")";
+  }
+  svg.addEventListener("mousemove", function (e) { readout(monthAt(e)); });
+  svg.addEventListener("mouseleave", function () { readout(state.m); });
+  svg.addEventListener("click", function (e) { state.m = monthAt(e); refresh(); });
+
+  // --- Controls ---
+  var slider = document.getElementById("slider"), select = document.getElementById("indicator");
+  slider.max = n - 1;
+  D.indicators.forEach(function (ind) { var o = document.createElement("option"); o.value = ind.column; o.textContent = ind.label; select.appendChild(o); });
+  slider.addEventListener("input", function () { state.m = +slider.value; refresh(); });
+  document.getElementById("prev").addEventListener("click", function () { state.m = Math.max(0, state.m - 1); refresh(); });
+  document.getElementById("next").addEventListener("click", function () { state.m = Math.min(n - 1, state.m + 1); refresh(); });
+  select.addEventListener("change", function () { state.ind = select.value; refresh(); });
+  ["open", "new"].forEach(function (key) {
+    document.getElementById("ov-" + key).addEventListener("change", function (e) {
+      state.overlay = e.target.checked ? key : (state.overlay === key ? "" : state.overlay); refresh();
+    });
+  });
+
+  function refresh() {
+    slider.value = state.m; select.value = state.ind;
+    document.getElementById("month-label").textContent = monthLabel(state.m);
+    document.getElementById("ov-open").checked = state.overlay === "open";
+    document.getElementById("ov-new").checked = state.overlay === "new";
+    ["open", "new"].forEach(function (key) {
+      if (state.overlay === key) { if (!map.hasLayer(overlays[key])) overlays[key].addTo(map); }
+      else if (map.hasLayer(overlays[key])) map.removeLayer(overlays[key]);
+    });
+    counties.setStyle(style);
+    if (state.county !== null) counties.eachLayer(function (l) { if (l.feature.properties.i === state.county) l.bringToFront(); });
+    showLegend(); showInfo(hovered !== null ? hovered : state.county);
+    cursor.setAttribute("x", x(state.m) - 1); readout(state.m);
+    writeHash();
+  }
+  drawChart(); refresh();
+})();
+</script>
+</body>
+</html>
