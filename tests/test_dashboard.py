@@ -46,6 +46,8 @@ def test_colour_class_flags():
 def test_every_indicator_has_a_colour_and_note_per_class():
     for legend, (_, _, bins, _, _) in zip(dashboard.legends(), dashboard.INDICATORS, strict=True):
         assert len(legend["colours"]) == len(legend["labels"])
+        assert len(legend["dark"]) == len(legend["labels"])  # dark mode
+        assert all(re.fullmatch(r"#[0-9a-f]{6}", c) for c in legend["dark"])
         assert len(legend["labels"]) == (2 if bins is None else len(bins) - 1)
         assert legend["note"]
 
@@ -167,4 +169,15 @@ def test_real_page_is_offline_small_and_complete(tmp_path, cfg):
     )
     assert len(data["months"]) == 84 and len(data["counties"]["features"]) == 79
     assert len(data["county"]["classes"]["flag_flood"]) == 79
+    assert len(data["frequency"]["dark_colours"]) == len(data["frequency"]["colours"])
     assert "do not imply official endorsement" in page
+
+
+def test_template_keeps_the_landmarks_and_both_themes():
+    """What the accessibility pass fixed: a main landmark, a map that isn't an image (it has controls
+    inside), a county list for keyboard users, and a dark theme."""
+    template = dashboard.TEMPLATE.read_text(encoding="utf-8")
+    assert template.count("<main") == 1 and "</main>" in template
+    assert re.search(r'<div id="map" role="region" aria-label="[^"]+"', template)
+    assert '<select id="county">' in template and '<label for="county">' in template
+    assert "@media (prefers-color-scheme: dark)" in template

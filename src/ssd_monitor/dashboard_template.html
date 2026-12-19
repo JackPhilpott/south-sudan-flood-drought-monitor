@@ -11,65 +11,114 @@ It includes Leaflet 1.9.4 (https://leafletjs.com), under this licence:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>South Sudan flood and drought monitor</title>
 <link rel="icon" href="data:,">
 <style>
 /*LEAFLET_CSS*/
 </style>
 <style>
+/* Light theme. Text colours are at least 4.5:1 on the page and panels. */
 :root {
-  --ink: #0b0b0b; --secondary: #52514e; --muted: #898781; --surface: #fcfcfb; --land: #f0efec;
-  --grid: #e1e0d9; --baseline: #c3c2b7; --series: #2a78d6; --light-series: #86b6ef; --highlight: #d62a7e;
+  color-scheme: light dark;
+  --ink: #0b0b0b; --secondary: #52514e; --muted: #6e6d68; --surface: #fcfcfb; --panel: #ffffff; --land: #f0efec;
+  --grid: #e1e0d9; --border: #e1e0d9; --baseline: #c3c2b7; --series: #2a78d6; --light-series: #86b6ef;
+  --highlight: #d62a7e; --on-highlight: #ffffff; --link: #1f5fae; --edge: #ffffff; --state-line: #52514e;
+  --nodata-bg: #ffffff; --nodata-line: #b7b6ad; --swatch-edge: rgba(0, 0, 0, 0.08); --control-hover: #f4f4f4;
+  --focus: #0b0b0b;
+}
+/* Dark theme, from the reader's prefers-color-scheme: the colours of the dark house style of
+   jackphilpott.github.io (styles/viz/jp-viz.css), matched to the light ones by role. The map's class
+   colours come with the data (dashboard.py). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #dce6e8; --secondary: #93a8ae; --muted: #93a8ae; --surface: #0e181c; --panel: #0e181c; --land: #26353a;
+    --grid: #1f3238; --border: #24393f; --baseline: #3e555c; --series: #2d80a0; --light-series: #6bc1da;
+    --highlight: #d76aa2; --on-highlight: #0e181c; --link: #45a5cb; --edge: #0e181c; --state-line: #93a8ae;
+    --nodata-bg: #172328; --nodata-line: #3e555c; --swatch-edge: #24393f; --control-hover: #172328;
+    --focus: #dce6e8;
+  }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--surface); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-.page { max-width: 1240px; margin: 0 auto; padding: 14px 16px 20px; }
+.page { display: block; max-width: 1240px; margin: 0 auto; padding: 14px 16px 20px; }
 h1 { font-size: 20px; margin: 0 0 2px; }
 .subtitle { color: var(--secondary); margin: 0 0 12px; }
 .controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin-bottom: 10px; }
 .control { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
 .month-control { flex: 1 1 440px; }
-.control label, .control .name { color: var(--secondary); font-size: 13px; }
+.control label, .control .name, .county-pick label { color: var(--secondary); font-size: 13px; }
 #month-label { font-weight: 600; min-width: 9.5em; display: inline-block; }
 #slider { flex: 1 1 160px; min-width: 120px; max-width: 360px; accent-color: var(--series); }
-button.step { border: 1px solid var(--baseline); background: #fff; border-radius: 4px; width: 28px; height: 26px; cursor: pointer; color: var(--ink); }
-select { font: inherit; padding: 3px 6px; border: 1px solid var(--baseline); border-radius: 4px; background: #fff; color: var(--ink); max-width: 100%; }
+button.step { border: 1px solid var(--baseline); background: var(--panel); border-radius: 4px; width: 28px; height: 26px; cursor: pointer; color: var(--ink); }
+select { font: inherit; padding: 3px 6px; border: 1px solid var(--baseline); border-radius: 4px; background: var(--panel); color: var(--ink); max-width: 100%; }
 .toggles label { margin-right: 10px; color: var(--ink); font-size: 13px; }
 .layout { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(250px, 1fr); gap: 12px; }
-#map { height: min(62vh, 560px); min-height: 360px; background: var(--surface); border: 1px solid var(--grid); border-radius: 6px; }
-.panel { border: 1px solid var(--grid); border-radius: 6px; padding: 10px 12px; background: #fff; }
+#map { height: min(62vh, 560px); min-height: 360px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.panel { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; background: var(--panel); }
 .legend-title { font-weight: 600; margin-bottom: 4px; }
 .legend-row { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--secondary); line-height: 1.6; }
-.swatch { width: 16px; height: 12px; border-radius: 2px; flex: none; border: 1px solid rgba(0,0,0,0.08); }
-.swatch.nodata { background: repeating-linear-gradient(45deg, #ffffff 0 2px, #b7b6ad 2px 3px) !important; }
+.swatch { width: 16px; height: 12px; border-radius: 2px; flex: none; border: 1px solid var(--swatch-edge); }
+.swatch.nodata { background: repeating-linear-gradient(45deg, var(--nodata-bg) 0 2px, var(--nodata-line) 2px 3px) !important; }
+.county-pick { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.county-pick select { flex: 1 1 auto; min-width: 0; }
 #info h2 { font-size: 15px; margin: 12px 0 0; }
 #info .where { color: var(--muted); margin-bottom: 6px; font-size: 13px; }
 #info table { border-collapse: collapse; width: 100%; font-size: 13px; }
 #info td { padding: 2px 0; vertical-align: top; }
 #info td.v { text-align: right; font-variant-numeric: tabular-nums; }
 .flag { display: inline-block; padding: 0 6px; border-radius: 9px; font-size: 12px; margin: 2px 4px 0 0; }
-.flag.on { background: var(--highlight); color: #fff; }
+.flag.on { background: var(--highlight); color: var(--on-highlight); }
 .flag.off { background: var(--land); color: var(--secondary); }
-.flag.na { background: #fff; color: var(--muted); border: 1px dashed var(--baseline); }
+.flag.na { background: var(--panel); color: var(--muted); border: 1px dashed var(--baseline); }
 .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
 #chart-wrap { margin-top: 12px; }
 #chart { width: 100%; height: auto; display: block; cursor: pointer; }
 #chart text { font: 11px system-ui, sans-serif; fill: var(--muted); }
 #chart .axis-title { fill: var(--secondary); font-size: 11.5px; }
+#chart .c-grid { stroke: var(--grid); }
+#chart .c-base { stroke: var(--baseline); }
+#chart .c-alert { stroke: var(--secondary); }
+#chart .c-rain, #chart .c-new { fill: var(--series); }
+#chart .c-persistent { fill: var(--light-series); }
+#chart .c-cursor { fill: var(--highlight); }
 #readout { color: var(--secondary); font-size: 13px; min-height: 1.4em; }
 .notes { margin-top: 12px; color: var(--secondary); font-size: 13px; }
 .notes p { margin: 6px 0; }
 .notes strong { color: var(--ink); }
 .small { color: var(--muted); font-size: 12px; }
-a { color: #1f5fae; }
+a { color: var(--link); }
+/* One focus ring for every control, the map and its buttons, visible on both themes (the browser's
+   own ring is near-black, so it disappears on the dark one). */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .leaflet-container { font: inherit; font-size: 12px; background: var(--surface); }
 .leaflet-tooltip { font-size: 12px; }
+.nodata-bg { fill: var(--nodata-bg); }
+.nodata-line { fill: var(--nodata-line); }
+.leaflet-bar a:hover, .leaflet-bar a:focus { background-color: var(--control-hover); }
+/* An opaque credits box, so its text keeps its contrast when the map is moved under it, and its link
+   underlined, as in the notes (by colour alone it doesn't stand out enough from the text). */
+.leaflet-container .leaflet-control-attribution { background: var(--panel); }
+.leaflet-control-attribution a { text-decoration: underline; }
+@media (prefers-color-scheme: dark) {
+  .leaflet-container a { color: var(--link); }
+  .leaflet-bar a, .leaflet-bar a.leaflet-disabled { background-color: var(--panel); color: var(--ink); border-bottom-color: var(--border); }
+  .leaflet-bar a.leaflet-disabled { color: var(--baseline); }
+  .leaflet-touch .leaflet-bar { border-color: var(--baseline); }
+  .leaflet-container .leaflet-control-attribution { color: var(--secondary); }
+  .leaflet-tooltip { background-color: var(--panel); border-color: var(--border); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+  .leaflet-tooltip-top:before { border-top-color: var(--border); }
+  .leaflet-tooltip-bottom:before { border-bottom-color: var(--border); }
+  .leaflet-tooltip-left:before { border-left-color: var(--border); }
+  .leaflet-tooltip-right:before { border-right-color: var(--border); }
+}
 @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } #map { height: min(58vh, 105vw); min-height: 300px; } }
 @media (max-width: 520px) { h1 { font-size: 18px; } .controls { gap: 8px; } .control { width: 100%; } #month-label { min-width: 0; } }
 </style>
 </head>
 <body>
-<div class="page">
+<main class="page">
   <h1>South Sudan flood and drought monitor, 2019-2025</h1>
   <p class="subtitle">Monthly rainfall, vegetation and open-water indicators for the 79 counties, from open satellite data.
     An open-data rebuild of the monitoring I ran at REACH from late 2019 to 2022; the results describe this
@@ -95,16 +144,22 @@ a { color: #1f5fae; }
   </div>
 
   <div class="layout">
-    <div id="map" role="img" aria-label="Map of South Sudan's counties"></div>
+    <div id="map" role="region" aria-label="Map of South Sudan's counties" aria-describedby="map-help"></div>
+    <p id="map-help" class="visually-hidden">Arrow keys move the map and the plus and minus keys zoom. For a
+      county's values, pick it from the County list.</p>
     <div class="panel">
       <div id="legend"></div>
+      <div class="county-pick">
+        <label for="county">County</label>
+        <select id="county"><option value="">none</option></select>
+      </div>
       <div id="info"></div>
     </div>
   </div>
 
   <div id="chart-wrap" class="panel">
     <div class="legend-title">Across South Sudan, by month</div>
-    <svg id="chart" viewBox="0 0 1000 300" aria-label="National monthly chart: rainfall and open water by month"></svg>
+    <svg id="chart" viewBox="0 0 1000 300" role="img" aria-label="National monthly chart: rainfall and open water by month"></svg>
     <div id="readout"></div>
   </div>
 
@@ -131,7 +186,7 @@ a { color: #1f5fae; }
       not yet determined. <a id="l-data" target="_blank" rel="noopener">Data and licences</a> ·
       <a id="l-repo" target="_blank" rel="noopener">Code and method</a></p>
   </div>
-</div>
+</main>
 
 <script>
 /*LEAFLET_JS*/
@@ -142,11 +197,24 @@ a { color: #1f5fae; }
   "use strict";
   var D = JSON.parse(document.getElementById("data").textContent);
   var months = D.months, n = months.length;
-  var NO_DATA = "url(#nodata)", INK = "#0b0b0b";
+  var NO_DATA = "url(#nodata)";
   var MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August",
                      "September", "October", "November", "December"];
   var byColumn = {};
   D.indicators.forEach(function (ind) { byColumn[ind.column] = ind; });
+
+  // --- Theme: light or dark, from the reader's prefers-color-scheme (colours in the stylesheet) ---
+  var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  var T = {};
+  function readTheme() {
+    var css = getComputedStyle(document.documentElement);
+    T.dark = !!(darkQuery && darkQuery.matches);
+    T.ink = css.getPropertyValue("--ink").trim();
+    T.edge = css.getPropertyValue("--edge").trim();
+    T.stateLine = css.getPropertyValue("--state-line").trim();
+  }
+  readTheme();
+  function colours(ind) { return T.dark ? ind.dark : ind.colours; }
 
   function monthLabel(i) { var m = months[i]; return MONTH_NAMES[+m.slice(5, 7) - 1] + " " + m.slice(0, 4); }
   function fmt(v, unit) { return v === null || v === undefined ? "no data" : v.toLocaleString("en-GB") + (unit || ""); }
@@ -184,9 +252,9 @@ a { color: #1f5fae; }
 
   function style(feature) {
     var i = feature.properties.i, cls = D.county.classes[state.ind][i][state.m];
-    var colour = cls === null ? NO_DATA : byColumn[state.ind].colours[cls];
+    var colour = cls === null ? NO_DATA : colours(byColumn[state.ind])[cls];
     var selected = state.county === i;
-    return { fillColor: colour, fillOpacity: state.overlay ? 0.18 : 0.92, color: selected ? INK : "#ffffff",
+    return { fillColor: colour, fillOpacity: state.overlay ? 0.18 : 0.92, color: selected ? T.ink : T.edge,
              weight: selected ? 2.4 : 0.6, opacity: 1 };
   }
 
@@ -202,19 +270,69 @@ a { color: #1f5fae; }
       layer.on("click", function (e) { L.DomEvent.stopPropagation(e); state.county = state.county === feature.properties.i ? null : feature.properties.i; refresh(); });
     }
   }).addTo(map);
-  L.geoJSON(D.states, { pane: "states", interactive: false, style: { color: "#52514e", weight: 1.1, fill: false, opacity: 0.8 } }).addTo(map);
+  function stateStyle() { return { color: T.stateLine, weight: 1.1, fill: false, opacity: 0.8 }; }
+  var stateLines = L.geoJSON(D.states, { pane: "states", interactive: false, style: stateStyle }).addTo(map);
   var overlays = {
     open: L.imageOverlay(D.frequency.open.png, D.frequency.open.bounds, { pane: "frequency", interactive: false }),
     "new": L.imageOverlay(D.frequency["new"].png, D.frequency["new"].bounds, { pane: "frequency", interactive: false })
   };
+  // The frequency maps come as images in the light colours. In dark mode each is recoloured once, pixel by
+  // pixel, from the light classes to the dark ones (the nearest light colour gives a pixel's class).
+  var overlayUrls = { light: { open: D.frequency.open.png, "new": D.frequency["new"].png }, dark: {} };
+  var shownUrl = { open: overlayUrls.light.open, "new": overlayUrls.light["new"] }, recolouring = {};
+  function rgb(hex) { return [1, 3, 5].map(function (k) { return parseInt(hex.slice(k, k + 2), 16); }); }
+  function recolour(src, done) {
+    var from = D.frequency.colours.concat(D.frequency.excluded).map(rgb);
+    var to = D.frequency.dark_colours.concat(D.frequency.dark_excluded).map(rgb);
+    var img = new Image();
+    img.onload = function () {
+      var canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+      canvas.width = img.naturalWidth; canvas.height = img.naturalHeight; ctx.drawImage(img, 0, 0);
+      var image = ctx.getImageData(0, 0, canvas.width, canvas.height), px = image.data, seen = {};
+      for (var p = 0; p < px.length; p += 4) {
+        if (px[p + 3] === 0) continue;
+        var key = (px[p] << 16) | (px[p + 1] << 8) | px[p + 2], k = seen[key];
+        if (k === undefined) {
+          var best = Infinity;
+          for (var j = 0; j < from.length; j++) {
+            var d = Math.pow(px[p] - from[j][0], 2) + Math.pow(px[p + 1] - from[j][1], 2) + Math.pow(px[p + 2] - from[j][2], 2);
+            if (d < best) { best = d; k = j; }
+          }
+          seen[key] = k;
+        }
+        px[p] = to[k][0]; px[p + 1] = to[k][1]; px[p + 2] = to[k][2];
+      }
+      ctx.putImageData(image, 0, 0);
+      done(canvas.toDataURL("image/png"));
+    };
+    img.src = src;
+  }
+  function showOverlays() {
+    ["open", "new"].forEach(function (key) {
+      var layer = overlays[key], url = overlayUrls[T.dark ? "dark" : "light"][key];
+      if (state.overlay !== key || !url) {
+        if (map.hasLayer(layer)) map.removeLayer(layer);
+        if (state.overlay === key && !recolouring[key]) {
+          recolouring[key] = true;
+          recolour(D.frequency[key].png, function (dataUrl) { overlayUrls.dark[key] = dataUrl; showOverlays(); });
+        }
+        return;
+      }
+      if (shownUrl[key] !== url) { layer.setUrl(url); shownUrl[key] = url; }
+      if (!map.hasLayer(layer)) layer.addTo(map);
+    });
+  }
   map.fitBounds(counties.getBounds(), { padding: [6, 6] });
+  // Chromium puts every county with a tooltip in the tab order (79 stops, no names). Keyboard users get
+  // the County list instead, and the map itself stays one stop, for moving and zooming.
+  counties.eachLayer(function (layer) { layer.getElement().setAttribute("tabindex", "-1"); });
   (function hatch() {
     var svgRoot = renderer._container, ns = "http://www.w3.org/2000/svg";
     var defs = document.createElementNS(ns, "defs"), pattern = document.createElementNS(ns, "pattern");
     pattern.setAttribute("id", "nodata"); pattern.setAttribute("patternUnits", "userSpaceOnUse");
     pattern.setAttribute("width", "6"); pattern.setAttribute("height", "6"); pattern.setAttribute("patternTransform", "rotate(45)");
-    var bg = document.createElementNS(ns, "rect"); bg.setAttribute("width", "6"); bg.setAttribute("height", "6"); bg.setAttribute("fill", "#ffffff");
-    var line = document.createElementNS(ns, "rect"); line.setAttribute("width", "1.6"); line.setAttribute("height", "6"); line.setAttribute("fill", "#b7b6ad");
+    var bg = document.createElementNS(ns, "rect"); bg.setAttribute("width", "6"); bg.setAttribute("height", "6"); bg.setAttribute("class", "nodata-bg");
+    var line = document.createElementNS(ns, "rect"); line.setAttribute("width", "1.6"); line.setAttribute("height", "6"); line.setAttribute("class", "nodata-line");
     pattern.appendChild(bg); pattern.appendChild(line); defs.appendChild(pattern); svgRoot.insertBefore(defs, svgRoot.firstChild);
   })();
   map.attributionControl.addAttribution("Contains modified Copernicus Sentinel data 2019-2025 · Boundaries: OCHA COD-AB");
@@ -261,18 +379,19 @@ a { color: #1f5fae; }
   // --- Legend ---
   function showLegend() {
     var ind = byColumn[state.ind], html = '<div class="legend-title">' + ind.label + "</div>";
+    var classColours = colours(ind), F = D.frequency;
     ind.labels.forEach(function (label, k) {
-      html += '<div class="legend-row"><span class="swatch" style="background:' + ind.colours[k] + '"></span>' + label + "</div>";
+      html += '<div class="legend-row"><span class="swatch" style="background:' + classColours[k] + '"></span>' + label + "</div>";
     });
     html += '<div class="legend-row"><span class="swatch nodata"></span>no data</div>';
     if (ind.note) html += '<p class="hint">' + ind.note + "</p>";
     if (state.overlay) {
       html += '<div class="legend-title" style="margin-top:10px">Months with ' + (state.overlay === "open" ? "open" : "new") +
         " water, 2019-2025</div>";
-      D.frequency.bins.forEach(function (label, k) {
-        html += '<div class="legend-row"><span class="swatch" style="background:' + D.frequency.colours[k] + '"></span>' + label + "</div>";
+      F.bins.forEach(function (label, k) {
+        html += '<div class="legend-row"><span class="swatch" style="background:' + (T.dark ? F.dark_colours : F.colours)[k] + '"></span>' + label + "</div>";
       });
-      html += '<div class="legend-row"><span class="swatch" style="background:' + D.frequency.excluded +
+      html += '<div class="legend-row"><span class="swatch" style="background:' + (T.dark ? F.dark_excluded : F.excluded) +
         '"></span>permanent water or steep slope</div><p class="hint">With a frequency map on, county colours are faded.</p>';
     }
     document.getElementById("legend").innerHTML = html;
@@ -291,18 +410,18 @@ a { color: #1f5fae; }
   function yWater(v) { return botY[1] - (v / waterMax) * (botY[1] - botY[0]); }
   function drawChart() {
     [0, 100, 200].forEach(function (t) {
-      el("line", { x1: L0, x2: W - R0, y1: yRain(t), y2: yRain(t), stroke: t === 100 ? "#c3c2b7" : "#e1e0d9", "stroke-width": 1 });
+      el("line", { x1: L0, x2: W - R0, y1: yRain(t), y2: yRain(t), "class": t === 100 ? "c-base" : "c-grid", "stroke-width": 1 });
       el("text", { x: L0 - 6, y: yRain(t) + 4, "text-anchor": "end" }).textContent = t + "%";
     });
-    el("line", { x1: L0, x2: W - R0, y1: yRain(75), y2: yRain(75), stroke: "#52514e", "stroke-dasharray": "4 3", "stroke-width": 1 });
+    el("line", { x1: L0, x2: W - R0, y1: yRain(75), y2: yRain(75), "class": "c-alert", "stroke-dasharray": "4 3", "stroke-width": 1 });
     var bw = (W - L0 - R0) / n * 0.72;
     for (var i = 0; i < n; i++) {
       var v = nat.rain_pct_normal[i]; if (v === null) continue;
-      el("rect", { x: x(i) - bw / 2, y: yRain(v), width: bw, height: topY[1] - yRain(v), fill: "#2a78d6" });
+      el("rect", { x: x(i) - bw / 2, y: yRain(v), width: bw, height: topY[1] - yRain(v), "class": "c-rain" });
     }
     el("text", { x: L0, y: 12, "class": "axis-title" }).textContent = "Rainfall, % of normal (dashed: county alert, 75%)";
     for (var t = 0; t <= waterMax; t += waterMax / 4) {
-      el("line", { x1: L0, x2: W - R0, y1: yWater(t), y2: yWater(t), stroke: "#e1e0d9", "stroke-width": 1 });
+      el("line", { x1: L0, x2: W - R0, y1: yWater(t), y2: yWater(t), "class": "c-grid", "stroke-width": 1 });
       el("text", { x: L0 - 6, y: yWater(t) + 4, "text-anchor": "end" }).textContent = t.toLocaleString("en-GB");
     }
     var persistent = "", total = "", base = "";
@@ -312,11 +431,11 @@ a { color: #1f5fae; }
       total += (j ? "L" : "M") + x(j) + "," + yWater(p + nw);
     }
     for (var k = n - 1; k >= 0; k--) base += "L" + x(k) + "," + yWater(nat.persistent_km2[k] || 0);
-    el("path", { d: total + base + "Z", fill: "#2a78d6" });
-    el("path", { d: persistent + "L" + x(n - 1) + "," + yWater(0) + "L" + x(0) + "," + yWater(0) + "Z", fill: "#86b6ef" });
+    el("path", { d: total + base + "Z", "class": "c-new" });
+    el("path", { d: persistent + "L" + x(n - 1) + "," + yWater(0) + "L" + x(0) + "," + yWater(0) + "Z", "class": "c-persistent" });
     el("text", { x: L0, y: botY[0] - 14, "class": "axis-title" }).textContent = "Open water, km²: persistent (light) and new (dark)";
     for (var yr = 0; yr < n; yr += 12) el("text", { x: x(yr) - 2, y: H - 6 }).textContent = months[yr].slice(0, 4);
-    cursor = el("rect", { x: 0, y: topY[0] - 4, width: 2, height: botY[1] - topY[0] + 4, fill: "#d62a7e" });
+    cursor = el("rect", { x: 0, y: topY[0] - 4, width: 2, height: botY[1] - topY[0] + 4, "class": "c-cursor" });
   }
   var cursor;
   function monthAt(evt) {
@@ -334,12 +453,28 @@ a { color: #1f5fae; }
 
   // --- Controls ---
   var slider = document.getElementById("slider"), select = document.getElementById("indicator");
+  var countySelect = document.getElementById("county");
   slider.max = n - 1;
   D.indicators.forEach(function (ind) { var o = document.createElement("option"); o.value = ind.column; o.textContent = ind.label; select.appendChild(o); });
   slider.addEventListener("input", function () { state.m = +slider.value; refresh(); });
   document.getElementById("prev").addEventListener("click", function () { state.m = Math.max(0, state.m - 1); refresh(); });
   document.getElementById("next").addEventListener("click", function () { state.m = Math.min(n - 1, state.m + 1); refresh(); });
   select.addEventListener("change", function () { state.ind = select.value; refresh(); });
+  // The County list: the keyboard's way to a county's values (the map's hover and click need a mouse).
+  (function countyOptions() {
+    var byState = {};
+    D.counties.features.forEach(function (f) { (byState[f.properties.state] = byState[f.properties.state] || []).push(f.properties); });
+    Object.keys(byState).sort().forEach(function (name) {
+      var group = document.createElement("optgroup"); group.label = name;
+      byState[name].sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (p) {
+        var o = document.createElement("option"); o.value = p.i; o.textContent = p.name; group.appendChild(o);
+      });
+      countySelect.appendChild(group);
+    });
+  })();
+  countySelect.addEventListener("change", function () {
+    state.county = countySelect.value === "" ? null : +countySelect.value; refresh();
+  });
   ["open", "new"].forEach(function (key) {
     document.getElementById("ov-" + key).addEventListener("change", function (e) {
       state.overlay = e.target.checked ? key : (state.overlay === key ? "" : state.overlay); refresh();
@@ -348,19 +483,21 @@ a { color: #1f5fae; }
 
   function refresh() {
     slider.value = state.m; select.value = state.ind;
+    slider.setAttribute("aria-valuetext", monthLabel(state.m));
+    countySelect.value = state.county === null ? "" : String(state.county);
     document.getElementById("month-label").textContent = monthLabel(state.m);
     document.getElementById("ov-open").checked = state.overlay === "open";
     document.getElementById("ov-new").checked = state.overlay === "new";
-    ["open", "new"].forEach(function (key) {
-      if (state.overlay === key) { if (!map.hasLayer(overlays[key])) overlays[key].addTo(map); }
-      else if (map.hasLayer(overlays[key])) map.removeLayer(overlays[key]);
-    });
+    showOverlays();
     counties.setStyle(style);
     if (state.county !== null) counties.eachLayer(function (l) { if (l.feature.properties.i === state.county) l.bringToFront(); });
     showLegend(); showInfo(hovered !== null ? hovered : state.county);
     cursor.setAttribute("x", x(state.m) - 1); readout(state.m);
     writeHash();
   }
+  function onTheme() { readTheme(); stateLines.setStyle(stateStyle); refresh(); }
+  if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener("change", onTheme);
+  else if (darkQuery && darkQuery.addListener) darkQuery.addListener(onTheme);
   drawChart(); refresh();
 })();
 </script>

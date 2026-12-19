@@ -9,7 +9,8 @@ HTML file that makes no network requests, so it works offline, opened as a file,
 
 The data preparation is done here, in plain Python, so it can be tested: every county-month gets a
 colour class for each indicator, from the same bins and colours as the static figures, and the page
-only maps class numbers to colours.
+only maps class numbers to colours. The page follows the reader's light or dark setting
+(prefers-color-scheme); its dark colours come from the house style of jackphilpott.github.io.
 """
 
 import base64
@@ -51,6 +52,28 @@ RAIN_PCT_BINS = [0, 50, 75, 90, 110, 125, 150, np.inf]
 RAIN_PCT_LABELS = ["below 50%", "50-75%", "75-90%", "90-110%", "110-125%", "125-150%", "150% or more"]
 FLAG_COLOURS = [plots.LAND, plots.HIGHLIGHT]  # not flagged, flagged
 FLAG_LABELS = ["not flagged", "flagged"]
+
+# Dark mode: the dark theme of the site's house style (jackphilpott.github.io, styles/viz/jp-viz.css),
+# matched to the light colours by role. Sequential steps run dark to light, so "less" recedes into the
+# dark background. The brown-teal ramp (the house style's rainfall ramp) is used for NDVI as well, as
+# BROWN_TEAL is in light mode: the house style's brown-green vegetation ramp loses the difference between
+# its two sides with red-green colour blindness.
+DARK_WATER = ["#1c303d", "#23485d", "#28647f", "#2d80a0", "#41a1c0", "#6bc1da", "#a5e1f1"]  # --viz-water-1..7
+DARK_BLUES = DARK_WATER[1:]  # six steps, as BLUES
+# Brown to teal: --viz-rain-1..7
+DARK_BROWN_TEAL = ["#e1b671", "#bd853f", "#8a5e36", "#3a3e3f", "#3b708a", "#429fc1", "#77cce6"]
+DARK_FADED = "#26353a"  # --viz-faded, for LAND ("not flagged")
+DARK_BASELINE = "#3e555c"  # --viz-axis, for BASELINE (permanent water or steep slope)
+DARK_HIGHLIGHT = "#d76aa2"  # --viz-cat-3: the same magenta as HIGHLIGHT, lighter for a dark background
+DARK_COLOURS = {
+    "rain_pct_normal": DARK_BROWN_TEAL,
+    "ndvi_anomaly": DARK_BROWN_TEAL,
+    "flooded_pct": DARK_BLUES,
+    "new_pct": DARK_BLUES,
+    "flag_rain_low": [DARK_FADED, DARK_HIGHLIGHT],
+    "flag_ndvi_low": [DARK_FADED, DARK_HIGHLIGHT],
+    "flag_flood": [DARK_FADED, DARK_HIGHLIGHT],
+}
 
 # Notes shown under an indicator's legend.
 NOTES = {
@@ -146,12 +169,13 @@ def national_series(national: pd.DataFrame, months: list[str]) -> dict:
 
 
 def legends() -> list[dict]:
-    """The picker's indicators with their colours and legend labels."""
+    """The picker's indicators with their colours (light and dark) and legend labels."""
     return [
         {
             "column": column,
             "label": label,
             "colours": list(colours[: len(labels)]),
+            "dark": list(DARK_COLOURS[column][: len(labels)]),
             "labels": list(labels),
             "note": NOTES[column],
         }
@@ -241,6 +265,8 @@ def page_data(
             "bins": plots.FREQUENCY_LABELS,
             "colours": plots.BLUES[1:],
             "excluded": plots.BASELINE,
+            "dark_colours": DARK_BLUES[1:],
+            "dark_excluded": DARK_BASELINE,
             "open": overlay(open_water),
             "new": overlay(new_water),
         },
