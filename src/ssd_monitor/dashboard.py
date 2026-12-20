@@ -10,7 +10,9 @@ HTML file that makes no network requests, so it works offline, opened as a file,
 The data preparation is done here, in plain Python, so it can be tested: every county-month gets a
 colour class for each indicator, from the same bins and colours as the static figures, and the page
 only maps class numbers to colours. The page follows the reader's light or dark setting
-(prefers-color-scheme); its dark colours come from the house style of jackphilpott.github.io.
+(prefers-color-scheme), unless it is given a theme: theme=light or theme=dark in the address, or,
+embedded, a message from the host page, so it can follow the host page's own light/dark switch. Its
+dark colours come from the house style of jackphilpott.github.io.
 """
 
 import base64

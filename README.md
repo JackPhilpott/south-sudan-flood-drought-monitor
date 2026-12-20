@@ -133,7 +133,8 @@ selected, and use the slider or click the national chart below the map to change
 frequency maps can be laid over the counties. The view is kept in the address, so a link such as
 [`#month=2022-03&indicator=ndvi_anomaly`](https://jackphilpott.github.io/south-sudan-flood-drought-monitor/dashboard.html#month=2022-03&indicator=ndvi_anomaly)
 opens that month and indicator. Every control works from the keyboard, with a County list in place
-of hovering, and the page follows the reader's light or dark setting.
+of hovering, and the page follows the reader's light or dark setting; embedded, it follows the host
+page's theme (`theme=light` or `theme=dark` in the address does the same).
 
 It is one 1.6 MB file, [`docs/dashboard.html`](docs/dashboard.html), built by `monitor.py dashboard`
 from the committed outputs: Leaflet, the data and the two frequency maps are inlined, so it makes no
@@ -520,8 +521,8 @@ and invented values:
   and their check against OCHA, and reading the OCHA files.
 - **Outputs:** the national summary, the GeoTIFFs, the five figures, the `build` and `plots`
   commands end to end, and the dashboard: its colour classes, county and national series,
-  geometry, overlays, light and dark colours, and a page built from the committed outputs that
-  must stay under 15 MB and make no network requests.
+  geometry, overlays, light and dark colours, the theme switch and the messages it accepts, and a
+  page built from the committed outputs that must stay under 15 MB and make no network requests.
 
 One test checks that the offline modules never import Earth Engine.
 

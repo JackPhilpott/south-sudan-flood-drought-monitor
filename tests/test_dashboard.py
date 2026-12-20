@@ -180,4 +180,29 @@ def test_template_keeps_the_landmarks_and_both_themes():
     assert template.count("<main") == 1 and "</main>" in template
     assert re.search(r'<div id="map" role="region" aria-label="[^"]+"', template)
     assert '<select id="county">' in template and '<label for="county">' in template
-    assert "@media (prefers-color-scheme: dark)" in template
+    assert ':root[data-theme="dark"] {' in template
+
+
+def test_template_has_one_theme_switch_set_before_the_first_paint():
+    """Light or dark is one attribute, <html data-theme>, set by a script in <head> (so before the first
+    paint) from theme= in the address, or else the reader's prefers-color-scheme. No rule hangs on the
+    media query itself, or an explicit theme would miss it, and the script's own colours read the same
+    attribute. A theme given in a link is kept when the page rewrites the address."""
+    template = dashboard.TEMPLATE.read_text(encoding="utf-8")
+    head, body = template.split("</head>", 1)
+    assert re.search(r'<script>.*function themeFor\(.*setAttribute\("data-theme", themeFor\(', head, re.S)
+    assert "@media (prefers-color-scheme" not in template
+    assert 'T.dark = root.getAttribute("data-theme") === "dark";' in body
+    assert 'params.set("theme", state.theme)' in body
+
+
+def test_template_takes_the_theme_only_from_the_page_it_is_embedded_in():
+    """The host page's messages set the theme; messages from anything else, or with another value, don't."""
+    template = dashboard.TEMPLATE.read_text(encoding="utf-8")
+    handler = re.search(r'addEventListener\("message", function \(e\) \{\n(.*?)\n  \}\);', template, re.S)
+    assert handler, "no message listener"
+    handler = handler.group(1)
+    assert "window.parent === window || e.source !== window.parent" in handler  # framed, by that frame
+    assert 'e.origin !== SITE && (e.origin !== location.origin || e.origin === "null")' in handler
+    assert 'msg.type !== "jp-theme"' in handler and 'msg.theme !== "light" && msg.theme !== "dark"' in handler
+    assert 'var SITE = "https://jackphilpott.github.io";' in template

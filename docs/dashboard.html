@@ -40,6 +40,16 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <meta name="color-scheme" content="light dark">
 <title>South Sudan flood and drought monitor</title>
 <link rel="icon" href="data:,">
+<script>
+/* The theme, light or dark, is <html data-theme>, set here so it is right before the first paint. An explicit
+   theme wins: theme=light or theme=dark in the address fragment, or later a message from the page the
+   dashboard is embedded in (see the main script). Without one, the reader's prefers-color-scheme decides. */
+function themeFor(explicit) {
+  if (explicit === "light" || explicit === "dark") return explicit;
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+document.documentElement.setAttribute("data-theme", themeFor(new URLSearchParams(location.hash.slice(1)).get("theme")));
+</script>
 <style>
 /* required styles */
 
@@ -707,24 +717,23 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <style>
 /* Light theme. Text colours are at least 4.5:1 on the page and panels. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --ink: #0b0b0b; --secondary: #52514e; --muted: #6e6d68; --surface: #fcfcfb; --panel: #ffffff; --land: #f0efec;
   --grid: #e1e0d9; --border: #e1e0d9; --baseline: #c3c2b7; --series: #2a78d6; --light-series: #86b6ef;
   --highlight: #d62a7e; --on-highlight: #ffffff; --link: #1f5fae; --edge: #ffffff; --state-line: #52514e;
   --nodata-bg: #ffffff; --nodata-line: #b7b6ad; --swatch-edge: rgba(0, 0, 0, 0.08); --control-hover: #f4f4f4;
   --focus: #0b0b0b;
 }
-/* Dark theme, from the reader's prefers-color-scheme: the colours of the dark house style of
+/* Dark theme, on <html data-theme="dark"> (set in <head> above): the colours of the dark house style of
    jackphilpott.github.io (styles/viz/jp-viz.css), matched to the light ones by role. The map's class
    colours come with the data (dashboard.py). */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #dce6e8; --secondary: #93a8ae; --muted: #93a8ae; --surface: #0e181c; --panel: #0e181c; --land: #26353a;
-    --grid: #1f3238; --border: #24393f; --baseline: #3e555c; --series: #2d80a0; --light-series: #6bc1da;
-    --highlight: #d76aa2; --on-highlight: #0e181c; --link: #45a5cb; --edge: #0e181c; --state-line: #93a8ae;
-    --nodata-bg: #172328; --nodata-line: #3e555c; --swatch-edge: #24393f; --control-hover: #172328;
-    --focus: #dce6e8;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #dce6e8; --secondary: #93a8ae; --muted: #93a8ae; --surface: #0e181c; --panel: #0e181c; --land: #26353a;
+  --grid: #1f3238; --border: #24393f; --baseline: #3e555c; --series: #2d80a0; --light-series: #6bc1da;
+  --highlight: #d76aa2; --on-highlight: #0e181c; --link: #45a5cb; --edge: #0e181c; --state-line: #93a8ae;
+  --nodata-bg: #172328; --nodata-line: #3e555c; --swatch-edge: #24393f; --control-hover: #172328;
+  --focus: #dce6e8;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--surface); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -788,18 +797,18 @@ a { color: var(--link); }
    underlined, as in the notes (by colour alone it doesn't stand out enough from the text). */
 .leaflet-container .leaflet-control-attribution { background: var(--panel); }
 .leaflet-control-attribution a { text-decoration: underline; }
-@media (prefers-color-scheme: dark) {
-  .leaflet-container a { color: var(--link); }
-  .leaflet-bar a, .leaflet-bar a.leaflet-disabled { background-color: var(--panel); color: var(--ink); border-bottom-color: var(--border); }
-  .leaflet-bar a.leaflet-disabled { color: var(--baseline); }
-  .leaflet-touch .leaflet-bar { border-color: var(--baseline); }
-  .leaflet-container .leaflet-control-attribution { color: var(--secondary); }
-  .leaflet-tooltip { background-color: var(--panel); border-color: var(--border); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
-  .leaflet-tooltip-top:before { border-top-color: var(--border); }
-  .leaflet-tooltip-bottom:before { border-bottom-color: var(--border); }
-  .leaflet-tooltip-left:before { border-left-color: var(--border); }
-  .leaflet-tooltip-right:before { border-right-color: var(--border); }
-}
+/* Leaflet's controls and tooltips on the dark theme. :where() adds no specificity, so these override
+   Leaflet's own rules, and give way to the hover rule above, just as they did inside a media query. */
+:where([data-theme="dark"]) .leaflet-container a { color: var(--link); }
+:where([data-theme="dark"]) .leaflet-bar a, :where([data-theme="dark"]) .leaflet-bar a.leaflet-disabled { background-color: var(--panel); color: var(--ink); border-bottom-color: var(--border); }
+:where([data-theme="dark"]) .leaflet-bar a.leaflet-disabled { color: var(--baseline); }
+:where([data-theme="dark"]) .leaflet-touch .leaflet-bar { border-color: var(--baseline); }
+:where([data-theme="dark"]) .leaflet-container .leaflet-control-attribution { color: var(--secondary); }
+:where([data-theme="dark"]) .leaflet-tooltip { background-color: var(--panel); border-color: var(--border); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+:where([data-theme="dark"]) .leaflet-tooltip-top:before { border-top-color: var(--border); }
+:where([data-theme="dark"]) .leaflet-tooltip-bottom:before { border-bottom-color: var(--border); }
+:where([data-theme="dark"]) .leaflet-tooltip-left:before { border-left-color: var(--border); }
+:where([data-theme="dark"]) .leaflet-tooltip-right:before { border-right-color: var(--border); }
 @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } #map { height: min(58vh, 105vw); min-height: 300px; } }
 @media (max-width: 520px) { h1 { font-size: 18px; } .controls { gap: 8px; } .control { width: 100%; } #month-label { min-width: 0; } }
 </style>
@@ -895,12 +904,36 @@ a { color: var(--link); }
   var byColumn = {};
   D.indicators.forEach(function (ind) { byColumn[ind.column] = ind; });
 
-  // --- Theme: light or dark, from the reader's prefers-color-scheme (colours in the stylesheet) ---
+  // --- State, kept in the address fragment so a view can be linked (#month=2022-09&indicator=new_pct).
+  // theme is "" (the reader's setting) unless the address or the embedding page sets it ---
+  var state = { m: months.indexOf("2022-09"), ind: "new_pct", overlay: "", county: null, theme: "" };
+  if (state.m < 0) state.m = n - 1;
+  (function readHash() {
+    var params = new URLSearchParams(location.hash.slice(1));
+    var m = months.indexOf(params.get("month")); if (m >= 0) state.m = m;
+    if (byColumn[params.get("indicator")]) state.ind = params.get("indicator");
+    if (["open", "new"].indexOf(params.get("overlay")) >= 0) state.overlay = params.get("overlay");
+    var c = params.get("county");
+    D.counties.features.forEach(function (f) { if (f.properties.code === c) state.county = f.properties.i; });
+    if (["light", "dark"].indexOf(params.get("theme")) >= 0) state.theme = params.get("theme");
+  })();
+  function writeHash() {
+    var params = new URLSearchParams({ month: months[state.m], indicator: state.ind });
+    if (state.overlay) params.set("overlay", state.overlay);
+    if (state.county !== null) params.set("county", D.counties.features[state.county].properties.code);
+    if (state.theme) params.set("theme", state.theme);
+    try { history.replaceState(null, "", "#" + params.toString()); } catch (e) { /* sandboxed frame */ }
+  }
+
+  // --- Theme: light or dark, on <html data-theme> (themeFor() is in <head>; the colours are in the stylesheet).
+  // Everything drawn in script (map, legend, frequency maps) reads T, so it follows the same switch ---
   var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
   var T = {};
   function readTheme() {
-    var css = getComputedStyle(document.documentElement);
-    T.dark = !!(darkQuery && darkQuery.matches);
+    var root = document.documentElement;
+    root.setAttribute("data-theme", themeFor(state.theme));
+    var css = getComputedStyle(root);
+    T.dark = root.getAttribute("data-theme") === "dark";
     T.ink = css.getPropertyValue("--ink").trim();
     T.edge = css.getPropertyValue("--edge").trim();
     T.stateLine = css.getPropertyValue("--state-line").trim();
@@ -910,24 +943,6 @@ a { color: var(--link); }
 
   function monthLabel(i) { var m = months[i]; return MONTH_NAMES[+m.slice(5, 7) - 1] + " " + m.slice(0, 4); }
   function fmt(v, unit) { return v === null || v === undefined ? "no data" : v.toLocaleString("en-GB") + (unit || ""); }
-
-  // --- State, kept in the address fragment so a view can be linked (#month=2022-09&indicator=new_pct) ---
-  var state = { m: months.indexOf("2022-09"), ind: "new_pct", overlay: "", county: null };
-  if (state.m < 0) state.m = n - 1;
-  (function readHash() {
-    var params = new URLSearchParams(location.hash.slice(1));
-    var m = months.indexOf(params.get("month")); if (m >= 0) state.m = m;
-    if (byColumn[params.get("indicator")]) state.ind = params.get("indicator");
-    if (["open", "new"].indexOf(params.get("overlay")) >= 0) state.overlay = params.get("overlay");
-    var c = params.get("county");
-    D.counties.features.forEach(function (f) { if (f.properties.code === c) state.county = f.properties.i; });
-  })();
-  function writeHash() {
-    var params = new URLSearchParams({ month: months[state.m], indicator: state.ind });
-    if (state.overlay) params.set("overlay", state.overlay);
-    if (state.county !== null) params.set("county", D.counties.features[state.county].properties.code);
-    try { history.replaceState(null, "", "#" + params.toString()); } catch (e) { /* sandboxed frame */ }
-  }
 
   // --- Links to the README ---
   var anchors = { "l-limits": "#limitations", "l-flags": "#alert-flags", "l-jrc": "#agreement-with-jrc-monthly-water",
@@ -1190,6 +1205,16 @@ a { color: var(--link); }
   function onTheme() { readTheme(); stateLines.setStyle(stateStyle); refresh(); }
   if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener("change", onTheme);
   else if (darkQuery && darkQuery.addListener) darkQuery.addListener(onTheme);
+  // Embedded, the dashboard takes the host page's theme: postMessage({ type: "jp-theme", theme: "light" or
+  // "dark" }). Only from the page it is directly embedded in, and only from this page's own origin or the site.
+  var SITE = "https://jackphilpott.github.io";
+  window.addEventListener("message", function (e) {
+    var msg = e.data;
+    if (window.parent === window || e.source !== window.parent) return;
+    if (e.origin !== SITE && (e.origin !== location.origin || e.origin === "null")) return;
+    if (!msg || msg.type !== "jp-theme" || (msg.theme !== "light" && msg.theme !== "dark")) return;
+    if (msg.theme !== state.theme) { state.theme = msg.theme; onTheme(); }
+  });
   drawChart(); refresh();
 })();
 </script>
